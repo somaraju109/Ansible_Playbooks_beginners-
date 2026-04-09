@@ -1,0 +1,235 @@
+This is the sample file of Playbook:
+
+- hosts: localhost 
+  Tasks:
+- Name: install httpd 
+  yum: name=httpd state=present
+- name: copy the index.xml file 
+  copy: src=indext.html dest=/var/www/html/index/html
+- name: start httpd server
+  serviec: name=httpd state=started
+  
+----------------------------------------------------------------
+
+Install the two application through playbook.yaml file 
+
+---
+- hosts: localhost
+  Tasks:
+  - name: install git 
+    yum: name=git state=present
+  - name: install httpd 
+    yum: name=httpd state=present
+------------------------------------------------------------------
+
+Here we are install the 4 softwares at a time by using  the With_items:
+
+---
+- hosts: localhost
+  tasks:
+   - name: insatll the softwares
+     yum: name={{items}} state=presnet
+	 with_items:
+	   - [git,wget,httpd,tree]
+	   
+	 
+-------------------------------------------------------------------
+
+Here we are using the variable types playbook 
+
+--- 
+- hosts: localhost
+  vars:
+    packages: tree , weget
+  tasks:
+   - name: install the packages 
+     yum: name={{packages}} state=present 
+	 
+	 
+here delete the two packages use the absent	 
+	 
+	 
+--- 
+- hosts: localhost
+  vars:
+    packages: tree , weget
+  tasks:
+   - name: install the packages 
+     yum: name={{packages}} state=absent 
+	 
+-------------------------------------------------------------------
+
+Here we write the tags yaml file if you want to run the specific task then we use this yaml format 
+
+
+--- 
+- hosts: localhost
+  tasks:
+	- name: install the wget 
+	  yum: name=wget state=present 
+	  tags:
+	   - wget 
+	- name: install the tree
+	  yum: name=tree state=present 
+	  tags:
+	   - tree 
+	   
+Now run the command like below 
+
+ansible-playbook tages.yaml --tags wget 
+
+now only execute the wget task.
+
+If you have a 100 tasks then you have to skip one task the use this command 
+(ansible-playbook tags.yaml --skip-tags tree) now skip only tree task then run all the tasks
+
+--------------------------------------------------------------------- 
+Here installation of Tomcat by using the ansible yaml file: 
+
+---
+- hosts: localhost
+  tasks: 
+   - name: Make sure that we can connet to the mcahin 
+     ping:
+   - name: add group "tomcat"
+     group: name=tomcat
+   - name: add user "tomcat"
+     user: name=tomcat group=tomcat createhome=yes 
+	 become: true
+   - name: Download Tomcat
+	 get_url: url=https://archive.apache.org/ist/tomcat/tomcat-7/v7.v.0.106.bin/apache-tomcat-7.0.106.tar.gz dest=/opt/
+   - name: extract archive 
+	 unarchive: src/opt/appache-tomcat7.0.106.tar.gz dest=/opt/
+   - name: change wonership of Tomcat installation 
+	 file: path=/opt/apache-tomcat-7.0.106/ owner=tomcat group=tomcat state=directory recurese=yes
+   - name: ocnfigure tomcate users
+	 copy: src=tomcat-user.xml dest=/opt/apache-tomcat-7.0.106/conf/
+   - name: install Tomcate init script
+	 copy: src=tomcat-initscript.sh dest=/etc/init.d/tomcat mode=0755
+   - name: start Tomcat
+	 service: name=tomcat state=started enabled=yes 
+----------------
+
+Createhome=yes means /home/ec2-user create a Tomcat file 
+unarchive means unzip the file tar file altarnative unarchive 
+recurese=yes means chown 
+mode=0755 it means parmissions 0 is coman 
+
+--------------------------------------------------------------------------------------------
+
+Installation of httpd using ansible role 
+
+---
+- hosts: localhosts
+  tasks: 
+  - name: install httpd 
+    yum: name=httpd state=presnet
+  - name: copy the index.xml file 
+    copy: src=index.xml dest=/var/www/html/index.xml
+  - name: start hte httpd server 
+   service: name=httpd state=started
+   
+   
+The above one old one now we have to conver as a role:
+
+here we go to Linxu and use the below commands
+
+cd httpd --> ls --> cd tasks --> ls --> vim main.yml 
+
+opend the Yaml file and write the role like below 
+
+---
+- name: install httpd 
+  yum: name=httpd state=presnet
+- name: copy the index.xml file 
+  copy: src=index.xml dest=/var/www/html/index.xml
+- name: start hte httpd server 
+  service: name=httpd state=started
+  
+  Now save and exit from the file 
+  
+  Now come back from httpd and create a role.yml fle 
+  
+  open that role.yml file write like below for calling the role 
+  
+---
+- hosts: localhost
+  roles: 
+    - httpd 
+	
+Save and exit from the file 
+
+Now run the yml file (ansible-playbook role.yml)
+
+if you have a number of roles then write a code like below 
+
+---
+- hosts: localhost
+  roles: 
+    - httpd
+    - apachetomcat
+    - nexues 
+	- nginx 
+	
+	
+Run the command again 
+ 
+(ansible-playbook role.yml)
+---------------------------
+
+Now i have to run all the tasks separately 
+
+first you have to delete the in tasks file and main.yml file from above script 
+
+now you will write the separately 
+
+first one like below 
+
+create a install.yaml file those files are write in httpd --> tasks. 
+
+---
+- name: install httpd 
+  yum: name=httpd state=present
+  
+Save the file next one config.yaml 
+
+---
+- name: copy the index.xml file 
+  copy: src=index.xml dest=/var/www/html/index.xml
+  
+save the file next one service.yaml
+
+---
+- name: start the httpd service 
+  yum: name=httpd state=started 
+  
+save the file 
+
+NOW you have to call the main.yaml file so include the file 
+
+---
+- include_tasks: install.yaml
+- include_tasks: config.yaml
+- include_tasks: service.yaml
+
+ 
+ 
+Now run the file ansible-playbook role.yaml
+
+now all the tasks success 
+
+
+----------------------------------------------------------------------------------------------
+
+Ansible role example:
+
+registar: means save the variable name temporary 
+
+when: means condition if the condition was satisfied  then execute the above script 
+
+
+----------------------------------------------------------------------------------------------
+
+Ansible vault part 01.
+
+
